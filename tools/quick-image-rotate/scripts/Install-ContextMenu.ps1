@@ -5,7 +5,7 @@ param(
 )
 
 $resolvedExe = (Resolve-Path -LiteralPath $ExePath).Path
-$menuRoot = "HKCU:\Software\Classes\SystemFileAssociations\image\shell"
+$extensions = @(".jpg", ".jpeg", ".png", ".bmp", ".tif", ".tiff")
 
 $actions = @(
     @{ Key = "QuickImageRotate.Clockwise.Copy"; Label = "Rotate 90° clockwise (copy)"; Direction = "--clockwise"; Mode = "--copy" },
@@ -14,15 +14,19 @@ $actions = @(
     @{ Key = "QuickImageRotate.Counterclockwise.Overwrite"; Label = "Rotate 90° counterclockwise (overwrite)"; Direction = "--counterclockwise"; Mode = "--overwrite" }
 )
 
-foreach ($action in $actions) {
-    $actionKey = Join-Path $menuRoot $action.Key
-    $commandKey = Join-Path $actionKey "command"
+foreach ($extension in $extensions) {
+    $menuRoot = "HKCU:\Software\Classes\SystemFileAssociations\$extension\shell"
 
-    New-Item -Path $commandKey -Force | Out-Null
-    Set-ItemProperty -Path $actionKey -Name "MUIVerb" -Value $action.Label
-    Set-Item -Path $commandKey -Value ('"{0}" {1} {2} "%1"' -f $resolvedExe, $action.Direction, $action.Mode)
+    foreach ($action in $actions) {
+        $actionKey = Join-Path $menuRoot $action.Key
+        $commandKey = Join-Path $actionKey "command"
+
+        New-Item -Path $commandKey -Force | Out-Null
+        Set-ItemProperty -Path $actionKey -Name "MUIVerb" -Value $action.Label
+        Set-Item -Path $commandKey -Value ('"{0}" {1} {2} "%1"' -f $resolvedExe, $action.Direction, $action.Mode)
+    }
 }
 
-Write-Host "Quick Image Rotate context-menu entries installed for the current Windows user."
+Write-Host "Quick Image Rotate context-menu entries installed for JPG, PNG, BMP and TIFF files."
 Write-Host "Copy actions preserve the original. Overwrite actions ask for confirmation."
 Write-Host "On Windows 11, check under 'Show more options' if they are not immediately visible."
