@@ -8,25 +8,21 @@ $resolvedExe = (Resolve-Path -LiteralPath $ExePath).Path
 $menuRoot = "HKCU:\Software\Classes\SystemFileAssociations\image\shell"
 
 $actions = @(
-    @{
-        Key = "QuickImageRotate.Clockwise"
-        Label = "Rotate 90° clockwise"
-        Argument = "--clockwise"
-    },
-    @{
-        Key = "QuickImageRotate.Counterclockwise"
-        Label = "Rotate 90° counterclockwise"
-        Argument = "--counterclockwise"
-    }
+    @{ Key = "QuickImageRotate.Clockwise.Copy"; Label = "Rotate 90° clockwise (copy)"; Direction = "--clockwise"; Mode = "--copy" },
+    @{ Key = "QuickImageRotate.Counterclockwise.Copy"; Label = "Rotate 90° counterclockwise (copy)"; Direction = "--counterclockwise"; Mode = "--copy" },
+    @{ Key = "QuickImageRotate.Clockwise.Overwrite"; Label = "Rotate 90° clockwise (overwrite)"; Direction = "--clockwise"; Mode = "--overwrite" },
+    @{ Key = "QuickImageRotate.Counterclockwise.Overwrite"; Label = "Rotate 90° counterclockwise (overwrite)"; Direction = "--counterclockwise"; Mode = "--overwrite" }
 )
 
 foreach ($action in $actions) {
-    $commandKey = Join-Path (Join-Path $menuRoot $action.Key) "command"
+    $actionKey = Join-Path $menuRoot $action.Key
+    $commandKey = Join-Path $actionKey "command"
+
     New-Item -Path $commandKey -Force | Out-Null
-    Set-Item -Path (Join-Path (Join-Path $menuRoot $action.Key) "(default)") -Value $action.Label -ErrorAction SilentlyContinue
-    Set-ItemProperty -Path (Join-Path $menuRoot $action.Key) -Name "MUIVerb" -Value $action.Label
-    Set-ItemProperty -Path $commandKey -Name "(default)" -Value ('"{0}" {1} "%1"' -f $resolvedExe, $action.Argument)
+    Set-ItemProperty -Path $actionKey -Name "MUIVerb" -Value $action.Label
+    Set-Item -Path $commandKey -Value ('"{0}" {1} {2} "%1"' -f $resolvedExe, $action.Direction, $action.Mode)
 }
 
 Write-Host "Quick Image Rotate context-menu entries installed for the current Windows user."
+Write-Host "Copy actions preserve the original. Overwrite actions ask for confirmation."
 Write-Host "On Windows 11, check under 'Show more options' if they are not immediately visible."
