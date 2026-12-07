@@ -1,6 +1,16 @@
 $menuRoot = "HKCU:\Software\Classes\SystemFileAssociations\image\shell"
 
-Remove-Item -Path (Join-Path $menuRoot "QuickImageRotate.Clockwise") -Recurse -Force -ErrorAction SilentlyContinue
-Remove-Item -Path (Join-Path $menuRoot "QuickImageRotate.Counterclockwise") -Recurse -Force -ErrorAction SilentlyContinue
+$keys = @(
+    "QuickImageRotate.Clockwise",
+    "QuickImageRotate.Counterclockwise",
+    "QuickImageRotate.Clockwise.Copy",
+    "QuickImageRotate.Counterclockwise.Copy",
+    "QuickImageRotate.Clockwise.Overwrite",
+    "QuickImageRotate.Counterclockwise.Overwrite"
+)
+
+foreach ($key in $keys) {
+    Remove-Item -Path (Join-Path $menuRoot $key) -Recurse -Force -ErrorAction SilentlyContinue
+}
 
 Write-Host "Quick Image Rotate context-menu entries removed for the current Windows user."
