@@ -25,3 +25,13 @@ jobs:
 
       - name: Build
         run: dotnet build tools/quick-image-rotate/QuickImageRotate.csproj --configuration Release
+
+      - name: Publish self-contained Windows x64 app
+        run: dotnet publish tools/quick-image-rotate/QuickImageRotate.csproj --configuration Release --runtime win-x64 --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true --output artifacts/quick-image-rotate-win-x64
+
+      - name: Upload Windows build
+        uses: actions/upload-artifact@v4
+        with:
+          name: quick-image-rotate-win-x64
+          path: artifacts/quick-image-rotate-win-x64/
+          if-no-files-found: error
