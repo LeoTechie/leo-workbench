@@ -1,7 +1,6 @@
 using System.Drawing;
 using System.Drawing.Imaging;
 using System.Runtime.InteropServices;
-using Microsoft.Win32;
 
 namespace QuickImageRotate;
 
@@ -13,9 +12,10 @@ internal static class Program
     [STAThread]
     private static int Main(string[] args)
     {
-        if (args.Length != 2 ||
+        if (args.Length != 3 ||
             (args[0] != "--clockwise" && args[0] != "--counterclockwise") ||
-            !File.Exists(args[1]))
+            (args[1] != "--copy" && args[1] != "--overwrite") ||
+            !File.Exists(args[2]))
         {
             ShowMessage(
                 "Quick Image Rotate was started with an invalid file or command.",
@@ -24,7 +24,7 @@ internal static class Program
             return 2;
         }
 
-        string sourcePath = Path.GetFullPath(args[1]);
+        string sourcePath = Path.GetFullPath(args[2]);
         string extension = Path.GetExtension(sourcePath);
 
         if (!SupportedExtensions.Contains(extension))
@@ -36,9 +36,29 @@ internal static class Program
             return 2;
         }
 
+        bool clockwise = args[0] == "--clockwise";
+        bool overwrite = args[1] == "--overwrite";
+
+        if (overwrite)
+        {
+            DialogResult answer = MessageBox.Show(
+                $"This will replace the original image:\n\n{sourcePath}\n\nDo you want to continue?",
+                "Confirm overwrite",
+                MessageBoxButtons.YesNo,
+                MessageBoxIcon.Warning,
+                MessageBoxDefaultButton.Button2);
+
+            if (answer != DialogResult.Yes)
+                return 0;
+        }
+
         try
         {
-            RotateImage(sourcePath, args[0] == "--clockwise");
+            string savedPath = RotateImage(sourcePath, clockwise, overwrite);
+            ShowMessage(
+                overwrite ? $"Original image updated:\n{savedPath}" : $"Rotated copy saved:\n{savedPath}",
+                "Quick Image Rotate",
+                MessageBoxIcon.Information);
             return 0;
         }
         catch (Exception ex) when (ex is ExternalException or IOException or UnauthorizedAccessException or ArgumentException)
@@ -59,34 +79,56 @@ internal static class Program
         }
     }
 
-    private static void RotateImage(string sourcePath, bool clockwise)
+    private static string RotateImage(string sourcePath, bool clockwise, bool overwrite)
     {
         string extension = Path.GetExtension(sourcePath);
         ImageFormat format = GetImageFormat(extension);
-        string outputPath = GetAvailableOutputPath(sourcePath);
+        string outputPath = overwrite ? sourcePath : GetAvailableOutputPath(sourcePath);
+        string temporaryPath = overwrite
+            ? Path.Combine(Path.GetDirectoryName(sourcePath)!, $".{Guid.NewGuid():N}.tmp{extension}")
+            : outputPath;
 
-        // Clone the source so the original file is not locked while the output is written.
-        using Image source = Image.FromFile(sourcePath);
-        using Bitmap rotated = new(source.Width, source.Height, PixelFormat.Format32bppArgb);
-
-        using (Graphics graphics = Graphics.FromImage(rotated))
+        try
         {
-            graphics.Clear(Color.Transparent);
-            graphics.DrawImage(source, new Rectangle(0, 0, source.Width, source.Height));
+            using (Image source = Image.FromFile(sourcePath))
+            using (Bitmap rotated = new(source))
+            {
+                rotated.RotateFlip(clockwise
+                    ? RotateFlipType.Rotate90FlipNone
+                    : RotateFlipType.Rotate270FlipNone);
+
+                SaveImage(rotated, temporaryPath, format);
+            }
+
+            if (overwrite)
+                File.Move(temporaryPath, sourcePath, overwrite: true);
+
+            return outputPath;
+        }
+        finally
+        {
+            if (overwrite && File.Exists(temporaryPath))
+                File.Delete(temporaryPath);
+        }
+    }
+
+    private static void SaveImage(Bitmap image, string path, ImageFormat format)
+    {
+        // JPEG has no alpha channel. Render onto white to avoid encoder errors or black transparent areas.
+        if (format.Guid == ImageFormat.Jpeg.Guid)
+        {
+            using Bitmap jpeg = new(image.Width, image.Height, PixelFormat.Format24bppRgb);
+            using (Graphics graphics = Graphics.FromImage(jpeg))
+            {
+                graphics.Clear(Color.White);
+                graphics.DrawImage(image, new Rectangle(0, 0, image.Width, image.Height));
+            }
+
+            jpeg.Save(path, ImageFormat.Jpeg);
+            return;
         }
 
-        rotated.RotateFlip(clockwise
-            ? RotateFlipType.Rotate90FlipNone
-            : RotateFlipType.Rotate270FlipNone);
-
-        // Rotation swaps width and height, so save through a bitmap created from the rotated image.
-        using Bitmap output = new(rotated);
-        output.Save(outputPath, format);
-
-        ShowMessage(
-            $"Rotated image saved:\n{outputPath}",
-            "Quick Image Rotate",
-            MessageBoxIcon.Information);
+        image.Save(path, format);
     }
 
     private static string GetAvailableOutputPath(string sourcePath)
