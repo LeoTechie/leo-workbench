@@ -1,17 +1,19 @@
 # Quick Image Rotate
 
-A lightweight Windows utility that adds two image rotation actions to File Explorer:
+A lightweight Windows utility that adds image rotation actions to File Explorer:
 
-- Rotate 90° clockwise
-- Rotate 90° counterclockwise
+- Rotate 90° clockwise (copy)
+- Rotate 90° counterclockwise (copy)
+- Rotate 90° clockwise (overwrite)
+- Rotate 90° counterclockwise (overwrite)
 
 ## MVP behaviour
 
 - Supported formats: JPG/JPEG, PNG, BMP and TIFF.
-- Default action creates a new file beside the original, using the suffix `_rotated`.
+- Copy mode creates a new file beside the original, using the suffix `_rotated`.
 - If that filename already exists, a numbered suffix is added instead of overwriting it.
-- Overwrite mode asks for confirmation before replacing the original.
-- The original is left untouched in the default copy mode.
+- Overwrite mode asks for confirmation, writes to a temporary file, then replaces the original.
+- JPEG output is rendered against a white background because JPEG does not support transparency.
 
 ## Current implementation
 
@@ -45,6 +47,6 @@ To remove the menu entries:
 
 ## Known MVP limitations
 
-- This is an initial implementation; multi-page TIFF handling and metadata preservation need dedicated testing.
+- Multi-page TIFF handling and metadata preservation need dedicated testing.
 - The context menu is registered per Windows user.
 - Windows 11 may place classic registry-based menu entries under **Show more options**.
