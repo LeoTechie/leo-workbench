@@ -15,10 +15,6 @@ A lightweight Windows utility that adds image rotation actions to File Explorer:
 - Overwrite mode asks for confirmation, writes to a temporary file, then replaces the original.
 - JPEG output is rendered against a white background because JPEG does not support transparency.
 
-## Current implementation
-
-The first implementation is a small .NET Windows application using the Windows GDI+ imaging APIs through `System.Drawing`. It is launched by File Explorer through per-user registry entries.
-
 ## Build
 
 Requires the .NET 10 SDK on Windows.
@@ -27,7 +23,13 @@ Requires the .NET 10 SDK on Windows.
 dotnet build .\QuickImageRotate.csproj -c Release
 ```
 
-The executable will be produced under `bin\Release\net10.0-windows\`.
+For a self-contained Windows x64 executable (no separate .NET runtime installation required):
+
+```powershell
+dotnet publish .\QuickImageRotate.csproj -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true
+```
+
+The GitHub Actions workflow also publishes a self-contained Windows x64 build as an artifact named `quick-image-rotate-win-x64`.
 
 ## Install the File Explorer menu
 
